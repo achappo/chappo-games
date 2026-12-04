@@ -6,6 +6,8 @@ interface NumberPadProps {
   finishedDigits?: ReadonlySet<Digit>
   pencilMode: boolean
   hintsLeft: number
+  hinting: boolean
+  nextHintCost: number
   hintDisabled: boolean
   onSelect: (digit: Digit) => void
   onTogglePencil: () => void
@@ -19,6 +21,8 @@ export function NumberPad({
   finishedDigits,
   pencilMode,
   hintsLeft,
+  hinting,
+  nextHintCost,
   hintDisabled,
   onSelect,
   onTogglePencil,
@@ -26,6 +30,12 @@ export function NumberPad({
 }: NumberPadProps) {
   return (
     <div className="pad-dock">
+      {hinting ? (
+        <p className="hint-banner" role="status">
+          Tap an empty cell
+          {nextHintCost === 0 ? ' · free' : ` · −${nextHintCost}`}
+        </p>
+      ) : null}
       <div className="pad-tools">
         <button
           type="button"
@@ -38,24 +48,39 @@ export function NumberPad({
         </button>
         <button
           type="button"
-          className="hint-toggle"
+          className={`hint-toggle${hinting ? ' is-active' : ''}`}
           disabled={hintDisabled}
+          aria-pressed={hinting}
           aria-label={
             hintDisabled
-              ? hintsLeft === 0
-                ? 'No hints left'
-                : 'Select an empty cell for a hint'
-              : `Reveal selected cell, ${hintsLeft} left`
+              ? 'No hints left'
+              : hinting
+                ? 'Cancel hint'
+                : nextHintCost === 0
+                  ? `Hint, ${hintsLeft} left, free. Then tap an empty cell`
+                  : `Hint, ${hintsLeft} left, costs ${nextHintCost} points. Then tap an empty cell`
           }
           onClick={onHint}
         >
-          Hint · {hintsLeft}
+          {hinting ? (
+            'Cancel'
+          ) : (
+            <>
+              Hint · {hintsLeft}
+              {hintsLeft > 0 ? (
+                <span className="hint-cost">
+                  {nextHintCost === 0 ? 'free' : `−${nextHintCost}`}
+                </span>
+              ) : null}
+            </>
+          )}
         </button>
       </div>
       <div
-        className={`number-pad${pencilMode ? ' is-pencil' : ''}`}
+        className={`number-pad${pencilMode ? ' is-pencil' : ''}${hinting ? ' is-hinting' : ''}`}
         role="toolbar"
         aria-label="Choose a number"
+        inert={hinting || undefined}
       >
         {DIGITS.map((digit) => {
           const finished = finishedDigits?.has(digit) ?? false

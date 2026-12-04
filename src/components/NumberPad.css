@@ -12,12 +12,15 @@
 
 .pad-tools {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 0.4rem;
 }
 
 .pencil-toggle,
 .hint-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 1.5px solid var(--line-soft);
   background: var(--surface-strong);
   border-radius: 0.4rem;
@@ -33,6 +36,18 @@
   user-select: none;
 }
 
+.hint-toggle {
+  flex-direction: column;
+  gap: 0.05rem;
+  line-height: 1.1;
+}
+
+.hint-cost {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
 .pencil-toggle.is-active {
   border-color: var(--accent);
   box-shadow: inset 0 0 0 2px var(--accent);
@@ -40,9 +55,51 @@
   color: var(--accent);
 }
 
+.hint-toggle.is-active {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--board);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+  animation: hint-button-pulse 1.15s ease-in-out infinite;
+}
+
 .hint-toggle:disabled {
   opacity: 0.45;
   cursor: default;
+}
+
+.hint-banner {
+  margin: 0;
+  padding: 0.45rem 0.7rem;
+  border-radius: 0.4rem;
+  background: var(--accent);
+  color: var(--board);
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+}
+
+.number-pad.is-hinting {
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+@keyframes hint-button-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 var(--accent-soft);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint-toggle.is-active {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
 }
 
 .number-pad {

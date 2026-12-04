@@ -19,6 +19,7 @@ import {
   HINTS_PER_GAME,
   liveScore,
   loadScores,
+  nextHintCost,
   recordScore,
   saveScores,
   type RecordResult,
@@ -91,6 +92,10 @@ export default function App() {
     r: number
     c: number
   } | null>(null)
+  const [hinting, setHinting] = useState(false)
+  const [hintFlash, setHintFlash] = useState<{ r: number; c: number } | null>(
+    null,
+  )
   const [scores, setScores] = useState(() => loadScores())
   const [lastWin, setLastWin] = useState<RecordResult | null>(null)
 
@@ -120,6 +125,8 @@ export default function App() {
     setMistakes(0)
     setHintsUsed(0)
     setSelectedCell(null)
+    setHinting(false)
+    setHintFlash(null)
     setLastWin(null)
     setNotes(emptyNotes())
     clearSavedGame()
@@ -172,6 +179,12 @@ export default function App() {
     return () => window.clearTimeout(id)
   }, [errorCell])
 
+  useEffect(() => {
+    if (!hintFlash) return
+    const id = window.setTimeout(() => setHintFlash(null), 800)
+    return () => window.clearTimeout(id)
+  }, [hintFlash])
+
   function handleSettingsChange(next: Settings) {
     setSettings(next)
     saveSettings(next)
@@ -179,6 +192,7 @@ export default function App() {
   }
 
   function handleSelectDigit(digit: Digit) {
+    setHinting(false)
     setActiveDigit((current) => (current === digit ? null : digit))
   }
 
@@ -224,12 +238,19 @@ export default function App() {
 
   function handleHint() {
     if (!puzzle || !grid || status !== 'ready') return
-    if (hintsUsed >= HINTS_PER_GAME || !selectedCell) return
-    const { r, c } = selectedCell
-    if (grid[r][c] !== 0) return
+    if (hintsUsed >= HINTS_PER_GAME) return
+    setSelectedCell(null)
+    setHinting((on) => !on)
+  }
+
+  function applyHint(r: number, c: number) {
+    if (!puzzle || !grid || status !== 'ready') return
+    if (hintsUsed >= HINTS_PER_GAME || grid[r][c] !== 0) return
     const digit = puzzle.solution[r][c] as Digit
     const nextHints = hintsUsed + 1
     setHintsUsed(nextHints)
+    setHinting(false)
+    setHintFlash({ r, c })
     const next = cloneGrid(grid)
     next[r][c] = digit
     setGrid(next)
@@ -244,6 +265,11 @@ export default function App() {
 
   function handleCellTap(r: number, c: number) {
     if (!puzzle || !grid || (status !== 'ready' && status !== 'won')) return
+
+    if (hinting && status === 'ready') {
+      if (grid[r][c] === 0) applyHint(r, c)
+      return
+    }
 
     const value = grid[r][c]
     if (value !== 0) {
@@ -273,6 +299,7 @@ export default function App() {
   }
 
   const hintsLeft = Math.max(0, HINTS_PER_GAME - hintsUsed)
+  const upcomingHintCost = nextHintCost(hintsUsed)
   const score =
     lastWin?.entry.score ??
     (puzzle ? liveScore(puzzle.difficulty, mistakes, hintsUsed) : 0)
@@ -329,6 +356,8 @@ export default function App() {
               activeDigit={activeDigit}
               selectedCell={selectedCell}
               errorCell={errorCell}
+              hinting={hinting}
+              hintFlash={hintFlash}
               onCellTap={handleCellTap}
             />
             {status === 'won' && lastWin && (
@@ -354,14 +383,14 @@ export default function App() {
         finishedDigits={finishedDigits}
         pencilMode={pencilMode}
         hintsLeft={hintsLeft}
-        hintDisabled={
-          status !== 'ready' ||
-          hintsLeft === 0 ||
-          selectedCell === null ||
-          Boolean(grid && selectedCell && grid[selectedCell.r][selectedCell.c] !== 0)
-        }
+        hinting={hinting}
+        nextHintCost={upcomingHintCost}
+        hintDisabled={status !== 'ready' || hintsLeft === 0}
         onSelect={handleSelectDigit}
-        onTogglePencil={() => setPencilMode((on) => !on)}
+        onTogglePencil={() => {
+          setHinting(false)
+          setPencilMode((on) => !on)
+        }}
         onHint={handleHint}
       />
 

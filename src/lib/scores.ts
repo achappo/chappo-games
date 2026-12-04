@@ -36,24 +36,46 @@ const STORAGE_KEY = 'sudoku-scores'
 
 export const HINTS_PER_GAME = 3
 
-const BASE = { easy: 5_000, medium: 8_000, hard: 12_000 } as const
+/** Opening score. Hints and mistakes are deducted from this. */
+const BASE = { easy: 6_000, medium: 10_000, hard: 14_000 } as const
 const POINTS_PER_MISTAKE = 150
-const UNUSED_HINT_BONUS = 400
+/**
+ * Cost of the 1st, 2nd, and 3rd hint.
+ * The first is free. Later hints are a small flat cost, and every hint
+ * (including all of them together) stays below one wrong answer.
+ */
+const HINT_COSTS = [0, 50, 50] as const
 const CLEAN_BONUS = 400
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'medium', 'hard']
+
+function hintsTaken(hintsUsed: number): number {
+  return Math.min(HINTS_PER_GAME, Math.max(0, Math.floor(hintsUsed)))
+}
+
+function hintPenalty(hintsUsed: number): number {
+  const used = hintsTaken(hintsUsed)
+  let total = 0
+  for (let i = 0; i < used; i++) total += HINT_COSTS[i] ?? 0
+  return total
+}
+
+/** Points the next hint will cost, or 0 when none remain. */
+export function nextHintCost(hintsUsed: number): number {
+  const used = Math.max(0, Math.floor(hintsUsed))
+  if (used >= HINTS_PER_GAME) return 0
+  return HINT_COSTS[used] ?? 0
+}
 
 export function liveScore(
   difficulty: Difficulty,
   mistakes: number,
   hintsUsed: number,
 ): number {
-  const used = Math.min(HINTS_PER_GAME, Math.max(0, hintsUsed))
-  const unused = HINTS_PER_GAME - used
   const raw =
     BASE[difficulty] -
-    Math.max(0, mistakes) * POINTS_PER_MISTAKE +
-    unused * UNUSED_HINT_BONUS
+    Math.max(0, mistakes) * POINTS_PER_MISTAKE -
+    hintPenalty(hintsUsed)
   return Math.max(0, raw)
 }
 

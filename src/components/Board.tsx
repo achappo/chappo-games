@@ -9,6 +9,8 @@ interface BoardProps {
   activeDigit: Digit | null
   selectedCell: { r: number; c: number } | null
   errorCell: { r: number; c: number } | null
+  hinting: boolean
+  hintFlash: { r: number; c: number } | null
   onCellTap: (r: number, c: number) => void
 }
 
@@ -23,10 +25,12 @@ export function Board({
   activeDigit,
   selectedCell,
   errorCell,
+  hinting,
+  hintFlash,
   onCellTap,
 }: BoardProps) {
   return (
-    <div className="board-frame">
+    <div className={`board-frame${hinting ? ' is-hinting' : ''}`}>
       <div className="board" role="grid" aria-label="Sudoku board">
         {grid.map((row, r) =>
           row.map((value, c) => {
@@ -36,6 +40,8 @@ export function Board({
               activeDigit !== null && value === (activeDigit as CellValue)
             const selected =
               value === 0 && selectedCell?.r === r && selectedCell?.c === c
+            const hintTarget = hinting && value === 0
+            const flashed = hintFlash?.r === r && hintFlash?.c === c
             const showError = errorCell?.r === r && errorCell?.c === c
             const thickRight = c === 2 || c === 5
             const thickBottom = r === 2 || r === 5
@@ -50,6 +56,8 @@ export function Board({
                   given ? 'is-given' : '',
                   highlighted ? 'is-digit-match' : '',
                   selected ? 'is-selected' : '',
+                  hintTarget ? 'is-hint-target' : '',
+                  flashed ? 'is-hint-flash' : '',
                   value === 0 && marks.length > 0 ? 'has-notes' : '',
                   thickRight ? 'thick-right' : '',
                   thickBottom ? 'thick-bottom' : '',
@@ -57,9 +65,11 @@ export function Board({
                   .filter(Boolean)
                   .join(' ')}
                 aria-label={
-                  value
-                    ? `Row ${r + 1} column ${c + 1}, ${value}${given ? ', given' : ''}. Select ${value}`
-                    : `Row ${r + 1} column ${c + 1}, ${notesLabel(marks)}`
+                  hintTarget
+                    ? `Row ${r + 1} column ${c + 1}, reveal answer`
+                    : value
+                      ? `Row ${r + 1} column ${c + 1}, ${value}${given ? ', given' : ''}. Select ${value}`
+                      : `Row ${r + 1} column ${c + 1}, ${notesLabel(marks)}`
                 }
                 onClick={() => onCellTap(r, c)}
               >
